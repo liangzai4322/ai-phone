@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>32元开发板控制安卓手机｜文章摘要</title>
+  <style>
+    :root{--paper:#f3f6fa;--ink:#192b43;--muted:#52647a;--blue:#2456a6;--line:#d7e0ec;--soft:#eaf1fc;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;line-height:1.85}
+    main{max-width:960px;margin:auto;padding:54px 34px 44px}header{border-top:5px solid var(--blue);padding-top:24px;margin-bottom:34px}
+    .source{font-size:13px;color:var(--muted);margin:0 0 13px}h1{font-family:"DengXian","Microsoft YaHei",sans-serif;font-size:clamp(28px,4.8vw,43px);line-height:1.35;letter-spacing:-1px;margin:0 0 18px;font-weight:700}
+    .lead{font-size:19px;line-height:1.8;margin:0;max-width:790px}h2{font-size:22px;line-height:1.5;margin:0 0 16px}h3{font-size:17px;line-height:1.6;margin:0 0 6px}
+    section{margin:30px 0;padding:26px 28px;background:var(--white);border:1px solid var(--line);border-radius:10px}p{margin:0 0 12px}p:last-child{margin-bottom:0}
+    strong{font-weight:700}.route{display:flex;align-items:stretch;gap:10px;margin:17px 0 12px}.node{flex:1;padding:15px 10px;text-align:center;background:var(--soft);border:1px solid #c9d8f0;border-radius:6px;display:flex;flex-direction:column;justify-content:center}.node b{display:block;font-size:17px}.node span{color:var(--muted);font-size:13px}.arrow{display:flex;align-items:center;color:var(--blue);font-size:23px}.note{font-size:13px;color:var(--muted)}
+    .table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;min-width:540px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);background:var(--paper);font-weight:600}td:first-child{width:32%}td:last-child{font-weight:700;color:var(--blue)}
+    .changes{padding-left:23px;margin:0}.changes li{padding-left:4px;margin-bottom:15px}.changes li:last-child{margin-bottom:0}.uses{display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}.uses p{font-size:15px;color:var(--muted)}
+    .boundary{background:#edf2f8;border-left:4px solid var(--blue);border-radius:0 8px 8px 0}.boundary ul{padding-left:22px;margin:0}.boundary li{margin-bottom:9px}.boundary li:last-child{margin-bottom:0}
+    footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:15px;overflow-wrap:anywhere}
+    @media(max-width:600px){main{padding:28px 18px 32px}section{padding:21px 18px;margin:22px 0}.lead{font-size:17px}.route{flex-direction:column;gap:6px}.arrow{justify-content:center;transform:rotate(90deg);height:22px}.node{padding:10px}.uses{grid-template-columns:1fr;gap:14px}h2{font-size:20px}}
+    @media print{body{background:white}main{max-width:none;padding:0}section{break-inside:avoid;margin:20px 0;padding:18px}header{margin-bottom:20px}h1{font-size:29px}.lead{font-size:16px}table{min-width:0}footer{font-size:10px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="source">明途 · 2026年12月1日 · 文章摘要</p>
+    <h1>32元开发板，怎样让AI操作安卓手机</h1>
+    <p class="lead">作者用 Windows 电脑、安卓手机和 ESP32-S3 开发板搭建手机自动化。最有价值的经验是：<strong>先找到耗时环节，再用本地缓存、复合宏和确定性输入减少等待与纠错。</strong></p>
+  </header>
+
+  <section>
+    <h2>这套方案怎么工作</h2>
+    <div class="route" aria-label="控制链路：Windows电脑通过蓝牙控制开发板，开发板通过USB键鼠协议操作安卓手机">
+      <div class="node"><b>Windows电脑</b><span>AI决策、识屏、记忆与知识库</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node"><b>ESP32-S3开发板</b><span>蓝牙接指令 · Handsy固件</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node"><b>安卓手机</b><span>USB模拟键鼠 · 点击、滑动、打字</span></div>
+    </div>
+    <p>手机画面通过官方投屏回到电脑，本地 OCR 读取文字。作者称这套链路不开手机 ADB、USB调试或无障碍服务，也不占用电脑鼠标。</p>
+    <p class="note">新增核心硬件是约32元的开发板；电脑、手机、数据线和可选供电配件另计，AI使用费用未计入。</p>
+  </section>
+
+  <section>
+    <h2>三处改动，解决三个瓶颈</h2>
+    <ol class="changes">
+      <li><h3>读屏：内存直读 + 常驻OCR + 画面缓存</h3>省掉截图写盘、重复启动脚本等开销；画面不变时复用识别结果，单帧识字约从1.2秒降到0.58秒。</li>
+      <li><h3>执行：把多轮AI调度合并为本地复合宏</h3>滑屏、确认滚动、识字、去重一次完成。原四屏流程里，约25秒耗在AI调度等待，合并后采集总耗时由40.84秒降到14.20秒。</li>
+      <li><h3>回复：本地记忆与FAQ + 五笔编码 + 批量发键</h3>用JSONL保存分会话历史，用Markdown保存业务问答，减少翻找旧消息；将中文转换成五笔码后模拟键盘输入，减少拼音选词和反复纠错，并把会话核对、输入、发前核对及发送后确认串起来。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>作者实测的关键结果</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">测试项目</th><th scope="col">改动前 → 改动后</th><th scope="col">变化</th></tr></thead>
+        <tbody>
+          <tr><td>单帧OCR识字</td><td>约1198毫秒 → 576～594毫秒</td><td>约快2倍</td></tr>
+          <tr><td>静止画面重复读屏</td><td>约1200毫秒 → 缓存命中1.66毫秒</td><td>超过500倍</td></tr>
+          <tr><td>四屏采集去重</td><td>40.84秒 → 14.20秒</td><td>约快2.88倍</td></tr>
+          <tr><td>微信第一轮回复</td><td>155.35秒 → 12.88秒</td><td>约快12倍</td></tr>
+          <tr><td>微信第二轮追问</td><td>196.63秒 → 13.86秒</td><td>约快14倍</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:12px">以上为原文报告的红米K80测试结果，未独立复测。“13～14秒”对应键盘就绪后的两条指定短回复；长回复演示约20多秒。缓存命中耗时不代表新画面的识别速度。</p>
+  </section>
+
+  <section>
+    <h2>可以用在哪里</h2>
+    <div class="uses">
+      <div><h3>评论调研与选题</h3><p>扫抖音、小红书评论并去重，提炼用户痛点、选品线索和直播常见问题；查看电商差评，改进详情页和FAQ。</p></div>
+      <div><h3>客服与个人助理</h3><p>结合本地历史和知识库回答重复问题；辅助App查价、整理信息、填写草稿。原文主要展示扫评和测试会话回复，其他场景属于延展方向。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>复现需要什么</h2>
+    <p>准备Windows电脑、支持合适投屏方式的安卓手机、ESP32-S3开发板和数据线。空白板先刷Handsy 0.2.5，再安装工具、配对蓝牙、校准指针；高速中文回复还需匹配的五笔26键输入法并先做输入测试。</p>
+    <p>原文提到源码、五笔码表、部署手册及ZIP附件，但这份文本没有包含可下载的真实链接。不同手机的投屏兼容性、键位和输入法表现仍需单独验证。</p>
+  </section>
+
+  <section id="voice-pipeline">
+    <h2>从一句语音到操作手机，完整链路是什么</h2>
+    <p><strong>标题里的“豆包手机”应理解为对AI代操作手机体验的类比。</strong>这份文本没有展示豆包App或豆包模型的接入，也没有说明语音识别、唤醒和播报方案。原文明确给出的使用方式是：在电脑上的AI工具里输入自然语言任务，由AI调用本地工具操作手机。</p>
+    <p>下面以“去抖音搜AI工具，把最新评论总结给我”为例。其中语音入口和播报是补全体验时需要另接的环节。</p>
+    <ol class="changes">
+      <li><h3>语音 → 文字：需要另接</h3>麦克风接收声音，语音识别（ASR）将其转换成文字。可以由听写输入或独立识别服务提供；原文没有指定采用哪一种，也没有说明能否脱离电脑、直接对手机发出语音指令。</li>
+      <li><h3>文字 → 任务理解与计划：大模型负责</h3>Agent把用户要求、当前屏幕内容、相关历史和可用工具交给大模型，决定先打开哪个App、搜索什么、采集多少屏。作者提到用Codex执行任务，也列出Claude Code、Cursor作为入口；具体模型及推理部署位置未说明。</li>
+      <li><h3>看清当前页面：原文已有</h3>手机通过官方投屏显示到Windows，本地取帧服务获取画面，RapidOCR识别文字和位置。AI据此选择操作，静止画面可复用缓存。</li>
+      <li><h3>计划 → 点击、滑动和打字：原文已有</h3>AI调用本地控制命令或复合宏。Windows通过蓝牙向ESP32-S3发指令，开发板通过USB模拟键鼠操作手机。开发板负责执行，不承担语音识别或语义理解。</li>
+      <li><h3>重新读屏 → 判断是否完成：原文已有</h3>动作后获取新画面，确认页面变化、滚动或发送结果；重复动作由本地宏处理，需要判断时再交给AI。采集到的评论文本最终交给AI归纳，形成文字结果。</li>
+      <li><h3>文字结果 → 语音播报：按需另接</h3>若要让助手开口回答，再接语音合成（TTS）。原文没有展示这一环，也没有展示持续监听或唤醒词。</li>
+    </ol>
+    <p class="note" style="margin-top:16px">RapidOCR处理的是屏幕图片中的文字，不负责把声音转成文字。完整语音助手需要把ASR、Agent决策、工具执行与可选TTS串起来；是否全本地运行，要分别核对每个环节。</p>
+  </section>
+
+  <section class="boundary">
+    <h2>阅读时要保留的边界</h2>
+    <ul>
+      <li><strong>测试通过不等于全天候可用。</strong>文中没有展示长时间运行、真实客户并发或多机型稳定性结果。</li>
+      <li><strong>本地保存不等于全流程数据不出本机。</strong>文中没有交代云端AI实际收到哪些画面、文字和上下文，“不经过第三方服务器”仍需核对数据流。</li>
+      <li><strong>模拟物理键鼠不足以证明平台不会限制。</strong>原文没有提供平台许可或账号长期运行的验证证据。</li>
+      <li><strong>最适合先做只读与半自动。</strong>沿用作者建议：先采集调研、生成草稿并人工复核，付款和正式发布保留人工确认。</li>
+    </ul>
+  </section>
+
+  <footer>
+    原文：《花32块把安卓手机变成「豆包手机」：采集快3倍，回复快10倍（附实拍与工具包）》<br>
+    来源：桌面“新建 文本文档.txt”。已去除网页导航、重复导语与互动计数。仅依据所提供文本整理，未查验视频、源码或附件。
+  </footer>
+</main>
+</body>
+</html>
